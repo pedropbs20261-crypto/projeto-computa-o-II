@@ -3,6 +3,7 @@ import streamlit as st
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 from datetime import datetime
+import time
 from POO import Tempo, Voo, gates_dict, gates_list, voos_list
 
 # Configuração do ínício da página do app Streamlit com um título:
@@ -14,6 +15,7 @@ st.write("Acompanhe o caminho exato do Totem de informações até o seu portão
 # Caminhos relativos locais do projeto
 GATES_ARQ = "dados_gates.json"
 consulta_arq = "active_query.json"
+INTERVALO_SIMULACAO_SEG = 5.0
 
 # Cores de paleta profissional (estilo Blueprint moderno)
 cor_fundo = "#1a2530"
@@ -39,6 +41,7 @@ if "relogio" not in st.session_state:
     st.session_state.relogio = Tempo(primeiro_horario)
     st.session_state.gates_list = gates_list
     st.session_state.voos_list = voos_list
+    st.session_state.ultimo_tick = time.monotonic()
 
 relogio = st.session_state.relogio
 gates_sim = st.session_state.gates_list
@@ -180,7 +183,11 @@ def paineis_simulacao_e_consulta():
     Returns:
         None
     """
-    atualizar_tempo_e_voos(avancar_minutos=1)
+    agora_real = time.monotonic()
+    if agora_real - st.session_state.ultimo_tick >= INTERVALO_SIMULACAO_SEG:
+        atualizar_tempo_e_voos(avancar_minutos=1)
+        st.session_state.ultimo_tick = agora_real
+
     tempo_atual = relogio.obter_tempo()
 
     st.caption(f"🕒 Horário atual da simulação: **{relogio}**")
