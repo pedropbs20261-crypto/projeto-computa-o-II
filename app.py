@@ -91,7 +91,7 @@ def desenho_mapa(voo, gate):
             if (i - len(lista_nomes_gates) // 2) < 4:
                 gates_coordenadas[g_nome] = (4 + (i - len(lista_nomes_gates) // 2) * 2.2, 11)
             elif (i - len(lista_nomes_gates) // 2) >= 4:
-                gates_coordenadas[g_nome] = (9 + (i - len(lista_nomes_gates) // 2) * 2.2, 11)
+                gates_coordenadas[g_nome] = (11 + (i - len(lista_nomes_gates) // 2) * 2.2, 11)
 
     if voo and gate:
         st.success(f"Exibindo rota ativa para o Voo **{voo}** no **{gate}**")
