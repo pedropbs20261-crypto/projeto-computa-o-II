@@ -1,11 +1,11 @@
-#importação das bibliotecas necessárias para o programa funcionar:
+# importação das bibliotecas necessárias para o programa funcionar:
 import streamlit as st
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 from datetime import datetime
 from POO import Tempo, Voo, gates_dict, gates_list, voos_list
 
-#Configuração do ínício da página do app Streamlit com um título:
+# Configuração do ínício da página do app Streamlit com um título:
 st.set_page_config(page_title="Localizador de Portão - Aeroporto", layout="centered")
 
 st.title("✈️ Mapa de Rota do Terminal")
@@ -23,38 +23,48 @@ cor_pista = "#111822"
 cor_texto = "#000000"
 cor_seguranca = "#e74c3c"
 
-# Inicializa o relógio da simulação no estado da sessão do Streamlit:
+# Inicializa o relógio e os objetos da simulação no estado da sessão do Streamlit:
 if "relogio" not in st.session_state:
     Voo.voo_gate.clear()
+    for g in gates_list:
+        g.usado_por = None
+    for v in voos_list:
+        v.gate_atribuido = None
+
     if voos_list:
         primeiro_horario = min(voo.chegada for voo in voos_list)
     else:
         primeiro_horario = datetime.strptime("06:00", "%H:%M")
+
     st.session_state.relogio = Tempo(primeiro_horario)
+    st.session_state.gates_list = gates_list
+    st.session_state.voos_list = voos_list
 
 relogio = st.session_state.relogio
+gates_sim = st.session_state.gates_list
+voos_sim = st.session_state.voos_list
 
 
-def atualizar_tempo_e_voos() -> None:
+def atualizar_tempo_e_voos(avancar_minutos=1) -> None:
     """
     Principal função da simulação. É responsável por avançar o tempo e simular o papel do controlador de voo,
     uma vez que atribui um gate quando o voo pousa e desatribui quando é a hora da partida.
     Args:
-        None
+        avancar_minutos (int): quantidade de minutos a avançar após avaliar o instante atual.
     Returns:
         None
     """
     tempo_atual = relogio.obter_tempo()
-    for voo in voos_list:
+    for voo in voos_sim:
         if voo.chegada <= tempo_atual < voo.saída:
             if not voo.gate_atribuido:
-                voo.atribuir(gates_list)
+                voo.atribuir(gates_sim)
         elif tempo_atual >= voo.saída:
             voo.desatribuir()
-    relogio.avancar_minuto(1)
+    if avancar_minutos > 0:
+        relogio.avancar_minuto(avancar_minutos)
 
 
-@st.fragment(run_every=5)
 def desenho_mapa(voo, gate):
     """
     Função responsável por desenhar o mapa 2D e todas as suas figuras. Ela também traça a rota que liga o totem até
@@ -79,6 +89,7 @@ def desenho_mapa(voo, gate):
                 gates_coordenadas[g_nome] = (4 + (i - len(lista_nomes_gates) // 2) * 2.2, 11)
             elif (i - len(lista_nomes_gates) // 2) >= 4:
                 gates_coordenadas[g_nome] = (9 + (i - len(lista_nomes_gates) // 2) * 2.2, 11)
+
     if voo and gate:
         st.success(f"Exibindo rota ativa para o Voo **{voo}** no **{gate}**")
 
@@ -115,7 +126,7 @@ def desenho_mapa(voo, gate):
                 va='center', zorder=3)
 
         # 4. Portões de Embarque (Físicos)
-        for gate, pos in gates_coordenadas.items():
+        for nome_g, pos in gates_coordenadas.items():
             direcao = 1 if pos[1] == 14 else -1
             # Corpo do portão/jetbridge
             gate_box = patches.Rectangle((pos[0] - 0.8, pos[1]), 1.6, 0.8 * direcao, color="#f39c12", alpha=0.6,
@@ -123,9 +134,9 @@ def desenho_mapa(voo, gate):
             ax.add_patch(gate_box)
 
             # Círculo indicador do portão
-            circulo_cor = "#ff2222" if gate == gate else "#27ae60"
+            circulo_cor = "#ff2222" if nome_g == gate else "#27ae60"
             ax.plot(pos[0], pos[1] + (0.8 * direcao), 'o', color=circulo_cor, markersize=8, zorder=4)
-            ax.text(pos[0], pos[1] + (1.2 * direcao), gate, color=cor_texto, fontsize=8, fontweight='bold', ha='center',
+            ax.text(pos[0], pos[1] + (1.2 * direcao), nome_g, color=cor_texto, fontsize=8, fontweight='bold', ha='center',
                     va='center')
 
         # 5. Totem
@@ -159,6 +170,7 @@ def desenho_mapa(voo, gate):
         st.info("Digite um código de voo estacionado no momento para visualizar a rota no mapa...")
 
 
+@st.fragment(run_every=5)
 def paineis_simulacao_e_consulta():
     """
     Função que executa a simulação e recebe a entrada do usuário para analisá-la.
@@ -168,21 +180,21 @@ def paineis_simulacao_e_consulta():
     Returns:
         None
     """
-    atualizar_tempo_e_voos()
+    atualizar_tempo_e_voos(avancar_minutos=1)
     tempo_atual = relogio.obter_tempo()
 
     st.caption(f"🕒 Horário atual da simulação: **{relogio}**")
 
     codigo_voo_input = st.text_input(
         "Digite o código do voo para consulta:",
-        placeholder="Ex.: FL005"
+        placeholder="Ex.: FL001"
     ).strip().upper()
 
     codigo_voo = None
     gate_nome = None
 
     if codigo_voo_input:
-        voo_encontrado = next((voo for voo in voos_list if voo.numero_voo.strip().upper() == codigo_voo_input), None)
+        voo_encontrado = next((voo for voo in voos_sim if voo.numero_voo.strip().upper() == codigo_voo_input), None)
 
         if voo_encontrado:
             if tempo_atual < voo_encontrado.chegada:
@@ -200,7 +212,6 @@ def paineis_simulacao_e_consulta():
             st.warning(f"[{relogio}] Voo **{codigo_voo_input}** não encontrado na lista.")
 
     desenho_mapa(codigo_voo, gate_nome)
-
 
 
 paineis_simulacao_e_consulta()
