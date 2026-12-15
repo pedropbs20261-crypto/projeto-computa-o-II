@@ -13,12 +13,9 @@ st.title("✈️ Mapa de Rota do Terminal")
 st.write("Acompanhe o caminho exato do Totem de informações até o seu portão de embarque.")
 
 # Caminhos relativos locais do projeto
-GATES_ARQ = "dados_gates.json"
-consulta_arq = "active_query.json"
 INTERVALO_SIMULACAO_SEG = 5.0
 
 # Cores de paleta profissional (estilo Blueprint moderno)
-cor_fundo = "#1a2530"
 cor_paredes = "#2c3e50"
 cor_interno = "#34495e"
 cor_pista = "#111822"
