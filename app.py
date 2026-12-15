@@ -174,7 +174,8 @@ def desenho_mapa(voo, gate):
 def paineis_simulacao_e_consulta():
     """
     Função que executa a simulação e recebe a entrada do usuário para analisá-la.
-    Além disso, ela executa a função desenho_mapa(voo, gate).
+    Além disso, ela executa a função desenho_mapa(voo, gate).  Ela avança o tempo conforme
+    uma comparação, sem depender da interação do usuário.
     Args:
         None
     Returns:
